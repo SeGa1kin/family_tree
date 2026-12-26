@@ -95,14 +95,14 @@ family-tree/
 ## 🗄️ Схема базы данных
 
 СУБД: **Firebird / RED Database**, SQL Dialect 3.  
-Скрипт создания схемы — `base.txt`.
+Скрипт создания схемы — `SET NAMES NONE;.txt`.
 
 ### `FAMILIES` — семейные деревья
 
 | Поле | Тип | Ограничения | Описание |
 |---|---|---|---|
 | `FAMILIES_ID` | INTEGER | PK, IDENTITY | Идентификатор дерева |
-| `NAME` | VARCHAR(150) | NOT NULL, UNIQUE | Название дерева |
+| `NAME` | VARCHAR(150) | NOT NULL | Название дерева |
 | `CREATED` | TIMESTAMP | NOT NULL, DEFAULT CURRENT_TIMESTAMP | Дата создания |
 
 ### `PERSON` — люди
@@ -114,10 +114,10 @@ family-tree/
 | `LAST_NAME` | VARCHAR(100) | | Фамилия |
 | `FIRST_NAME` | VARCHAR(100) | NOT NULL | Имя |
 | `MIDDLE_NAME` | VARCHAR(100) | | Отчество |
-| `GENDER` | CHAR(1) | NOT NULL, DEFAULT `'U'`, CHECK IN (`M`,`F`,`U`) | Пол |
+| `GENDER` | CHAR(1) | NOT NULL, DEFAULT `'U'` | Пол (`M` / `F` / `U`) |
 | `BIRTH_DATE` | DATE | | Дата рождения |
 | `DEATH_DATE` | DATE | | Дата смерти |
-| `IS_LIVING` | SMALLINT | NOT NULL, DEFAULT `1`, CHECK IN (`0`,`1`) | `1` — жив, `0` — умер |
+| `IS_LIVING` | SMALLINT | NOT NULL, DEFAULT `1` | `1` — жив, `0` — умер |
 | `PHONE` | VARCHAR(30) | | Телефон |
 | `EMAIL` | VARCHAR(150) | | Почта |
 | `ADDRESS` | VARCHAR(500) | | Адрес |
@@ -132,17 +132,13 @@ family-tree/
 | `MARRIAGE_ID` | INTEGER | PK, IDENTITY | Идентификатор брака |
 | `HUSBAND_ID` | INTEGER | NOT NULL, FK → `PERSON` (CASCADE) | Муж |
 | `WIFE_ID` | INTEGER | NOT NULL, FK → `PERSON` (CASCADE) | Жена |
-| `IS_ACTIVE` | SMALLINT | NOT NULL, DEFAULT `1`, CHECK IN (`0`,`1`) | `1` — активен, `0` — завершён |
+| `IS_ACTIVE` | SMALLINT | NOT NULL, DEFAULT `1` | `1` — активен, `0` — завершён |
 
-Дополнительные ограничения:
+Внешние ключи:
 
-- `UQ_FAMILIES_NAME` — уникальность названия дерева;
-- `UQ_MARRIAGE_PAIR` — уникальность пары `(HUSBAND_ID, WIFE_ID)`;
-- `CHK_MARRIAGE_DIFFERENT` — муж и жена не могут быть одним и тем же человеком;
-- `CHK_PERSON_GENDER` — пол только `M`, `F` или `U`;
-- `CHK_PERSON_LIVING` и `CHK_MARRIAGE_ACTIVE` — значения только `0` или `1`;
 - при удалении дерева каскадно удаляются его люди и их браки (`ON DELETE CASCADE`);
-- при удалении человека у его детей ссылки `FATHER_ID` / `MOTHER_ID` обнуляются (`ON DELETE SET NULL`).
+- при удалении человека у его детей ссылки `FATHER_ID` / `MOTHER_ID` обнуляются (`ON DELETE SET NULL`);
+- при удалении человека каскадно удаляются его браки (`ON DELETE CASCADE`).
 
 ## 📄 Лицензия
 
