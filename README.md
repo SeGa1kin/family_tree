@@ -54,8 +54,14 @@ sudo dnf install graphviz      # РЕД ОС / Fedora
 ### 4. Подготовить базу данных
 
 - Установить Firebird / RED Database.
-- Разместить файл базы `database.fdb` в папке `app/database/`.
-- При необходимости — создать таблицы `FAMILIES`, `PERSON`, `MARRIAGE` (см. раздел «Схема БД»).
+- Создать базу данных `database.fdb` в папке `app/database/`.
+- Выполнить скрипт `base.txt` (через `isql` или любую утилиту администрирования Firebird):
+
+```bash
+isql -user SYSDBA -password masterkey localhost/3050:/путь/к/app/database/database.fdb -i base.txt
+```
+
+- Убедиться, что в `app/database.py` указан правильный путь и параметры подключения.
 
 ### 5. Запустить
 
@@ -81,50 +87,62 @@ family-tree/
 │   ├── main_window.ui          # главное окно
 │   └── database/
 │       └── database.fdb        # файл базы данных
+├── base.txt                    # SQL-скрипт создания схемы БД
 ├── README.md
 └── .gitignore
 ```
 
 ## 🗄️ Схема базы данных
 
+СУБД: **Firebird / RED Database**, SQL Dialect 3.  
+Скрипт создания схемы — `base.txt`.
+
 ### `FAMILIES` — семейные деревья
 
-| Поле | Тип | Описание |
-|---|---|---|
-| `FAMILIES_ID` | INTEGER (PK) | Идентификатор дерева |
-| `NAME` | VARCHAR(150) (UQ) | Название дерева |
-| `CREATED` | TIMESTAMP | Дата создания |
+| Поле | Тип | Ограничения | Описание |
+|---|---|---|---|
+| `FAMILIES_ID` | INTEGER | PK, IDENTITY | Идентификатор дерева |
+| `NAME` | VARCHAR(150) | NOT NULL, UNIQUE | Название дерева |
+| `CREATED` | TIMESTAMP | NOT NULL, DEFAULT CURRENT_TIMESTAMP | Дата создания |
 
 ### `PERSON` — люди
 
-| Поле | Тип | Описание |
-|---|---|---|
-| `PERSON_ID` | INTEGER (PK) | Идентификатор человека |
-| `FAMILIES_ID` | INTEGER (FK) | Дерево, к которому относится человек |
-| `LAST_NAME` | VARCHAR(100) | Фамилия |
-| `FIRST_NAME` | VARCHAR(100) | Имя |
-| `MIDDLE_NAME` | VARCHAR(100) | Отчество |
-| `GENDER` | CHAR(1) | `M` / `F` / `U` |
-| `BIRTH_DATE` | DATE | Дата рождения |
-| `IS_LIVING` | SMALLINT | `1` — жив, `0` — умер |
-| `PHONE` | VARCHAR(30) | Телефон |
-| `EMAIL` | VARCHAR(150) | Почта |
-| `ADDRESS` | VARCHAR(500) | Адрес |
-| `BIOGRAPHY` | BLOB SUB_TYPE TEXT | Биография |
-| `FATHER_ID` | INTEGER (FK) | Ссылка на отца |
-| `MOTHER_ID` | INTEGER (FK) | Ссылка на мать |
+| Поле | Тип | Ограничения | Описание |
+|---|---|---|---|
+| `PERSON_ID` | INTEGER | PK, IDENTITY | Идентификатор человека |
+| `FAMILIES_ID` | INTEGER | NOT NULL, FK → `FAMILIES` (CASCADE) | Дерево, к которому относится человек |
+| `LAST_NAME` | VARCHAR(100) | | Фамилия |
+| `FIRST_NAME` | VARCHAR(100) | NOT NULL | Имя |
+| `MIDDLE_NAME` | VARCHAR(100) | | Отчество |
+| `GENDER` | CHAR(1) | NOT NULL, DEFAULT `'U'`, CHECK IN (`M`,`F`,`U`) | Пол |
+| `BIRTH_DATE` | DATE | | Дата рождения |
+| `DEATH_DATE` | DATE | | Дата смерти |
+| `IS_LIVING` | SMALLINT | NOT NULL, DEFAULT `1`, CHECK IN (`0`,`1`) | `1` — жив, `0` — умер |
+| `PHONE` | VARCHAR(30) | | Телефон |
+| `EMAIL` | VARCHAR(150) | | Почта |
+| `ADDRESS` | VARCHAR(500) | | Адрес |
+| `BIOGRAPHY` | BLOB SUB_TYPE TEXT | | Биография |
+| `FATHER_ID` | INTEGER | FK → `PERSON` (SET NULL) | Ссылка на отца |
+| `MOTHER_ID` | INTEGER | FK → `PERSON` (SET NULL) | Ссылка на мать |
 
 ### `MARRIAGE` — супружеские связи
 
-| Поле | Тип | Описание |
-|---|---|---|
-| `MARRIAGE_ID` | INTEGER (PK) | Идентификатор брака |
-| `HUSBAND_ID` | INTEGER (FK) | Муж |
-| `WIFE_ID` | INTEGER (FK) | Жена |
-| `MARRIAGE_DATE` | DATE | Дата брака |
-| `DIVORCE_DATE` | DATE | Дата развода |
-| `IS_ACTIVE` | SMALLINT | `1` — активен, `0` — завершён |
+| Поле | Тип | Ограничения | Описание |
+|---|---|---|---|
+| `MARRIAGE_ID` | INTEGER | PK, IDENTITY | Идентификатор брака |
+| `HUSBAND_ID` | INTEGER | NOT NULL, FK → `PERSON` (CASCADE) | Муж |
+| `WIFE_ID` | INTEGER | NOT NULL, FK → `PERSON` (CASCADE) | Жена |
+| `IS_ACTIVE` | SMALLINT | NOT NULL, DEFAULT `1`, CHECK IN (`0`,`1`) | `1` — активен, `0` — завершён |
 
+Дополнительные ограничения:
+
+- `UQ_FAMILIES_NAME` — уникальность названия дерева;
+- `UQ_MARRIAGE_PAIR` — уникальность пары `(HUSBAND_ID, WIFE_ID)`;
+- `CHK_MARRIAGE_DIFFERENT` — муж и жена не могут быть одним и тем же человеком;
+- `CHK_PERSON_GENDER` — пол только `M`, `F` или `U`;
+- `CHK_PERSON_LIVING` и `CHK_MARRIAGE_ACTIVE` — значения только `0` или `1`;
+- при удалении дерева каскадно удаляются его люди и их браки (`ON DELETE CASCADE`);
+- при удалении человека у его детей ссылки `FATHER_ID` / `MOTHER_ID` обнуляются (`ON DELETE SET NULL`).
 
 ## 📄 Лицензия
 
